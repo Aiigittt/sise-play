@@ -534,6 +534,20 @@ html.fs body{padding:0;background:#000;height:100vh;display:grid;place-items:cen
 html.fs .wrap{max-width:none;width:min(100vw,calc(100vh*16/9))}
 html.fs .wrap>h1,html.fs .wrap>.hint,html.fs .wrap>.ctl{display:none}
 html.fs #stage{border-radius:0}
+/* tie coin flip: a gold coin with Player 1's face on one side and Player 2's on the other */
+.tfW{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%,rgba(20,26,58,.35),rgba(12,16,38,.78));animation:tfIn .25s both;perspective:120cqw}
+.tfW.out{animation:tfOut .35s both}
+@keyframes tfIn{from{opacity:0}}@keyframes tfOut{to{opacity:0}}
+.tfHd{position:absolute;top:9cqh;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.tfHd b{display:block;font:400 7cqw/1 'Lilita One';color:#FFD23F;-webkit-text-stroke:.4cqw #1d2340;paint-order:stroke fill;animation:mlGoIn .5s cubic-bezier(.2,1.8,.4,1) both}
+.tfHd i{display:inline-block;margin-top:.8cqw;padding:.4cqw 1.4cqw;border-radius:2cqw;background:#fff;color:#1d2340;font:700 1.6cqw/1.2 Fredoka;font-style:normal}
+.tfCo{position:relative;width:19cqw;height:19cqw;transform-style:preserve-3d}
+.tfF{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#FFF1A8,#F5B91E 55%,#C98A0C);box-shadow:inset 0 0 0 .9cqw #E7A512,inset 0 0 0 1.3cqw #FFE27A;display:grid;place-items:center}
+.tfF img{width:76%;height:76%;border-radius:50%;object-fit:cover;border:.7cqw solid var(--pc);background:var(--pb)}
+.tfF em{position:absolute;bottom:-.6cqw;left:50%;transform:translateX(-50%);padding:.2cqw 1cqw;border-radius:1cqw;background:var(--pc);color:#fff;font:400 1.5cqw/1.2 'Lilita One';font-style:normal;white-space:nowrap}
+.tfF.bk{transform:rotateX(180deg)}
+.tfSh{position:absolute;left:50%;top:calc(50% + 12cqw);width:14cqw;height:2cqw;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.35);filter:blur(.5cqw)}
+.tfWn{position:absolute;bottom:12cqh;left:50%;transform:translateX(-50%);padding:.6cqw 2.2cqw;border-radius:3cqw;background:var(--pc);color:#fff;font:400 3.4cqw/1.1 'Lilita One';white-space:nowrap;box-shadow:0 .5cqw 0 rgba(0,0,0,.3);animation:mlGoIn .5s cubic-bezier(.2,1.8,.4,1) both}
 </style>
 </head>
 <body>
@@ -647,7 +661,7 @@ function upgradeHusky(c,model){
  c.eyes=[new THREE.Object3D(),new THREE.Object3D()];c.brows=[new THREE.Object3D(),new THREE.Object3D()];c.brows.forEach(b=>b.position.y=.16);
  const mo={s:[N('Smile'),N('Mouth_s')],o:[N('Mouth_o')],f:[N('Mouth_f')]};
  const vis={s:c.mouth.s.visible,o:c.mouth.o.visible,f:c.mouth.f.visible};c.mouth={s:new THREE.Object3D(),o:new THREE.Object3D(),f:new THREE.Object3D()};for(const k in vis)c.mouth[k].visible=vis[k];
- c.glb={list,eyes,brows,mo};setState(c,c.state)}
+ c.glb={list,eyes,brows,mo};setState(c,c.state);if(typeof P!='undefined'&&P.every(q=>q.glb)&&typeof remakePortraits=='function')setTimeout(()=>{try{remakePortraits()}catch(e){}},0)}
 const _gq=new THREE.Quaternion();
 function syncGLB(c){const G=c.glb;
  for(const r of G.list){_gq.setFromEuler(r.p.rotation);r.b.quaternion.copy(r.RpI).multiply(_gq).multiply(r.Rp).multiply(r.q0)}
@@ -4083,6 +4097,20 @@ const midP=()=>P[0].g.position.clone().add(P[1].g.position).multiplyScalar(.5);
 /* ---- cutscene screen fx ---- */
 function scrV(v){const p=v.clone().project(camera);return {x:(p.x*.5+.5)*100,y:(-p.y*.5+.5)*100}}
 function fxAdd(cls,html,st=''){const e=document.createElement('div');e.className=cls;e.innerHTML=html;if(st)e.style.cssText=st;fxLayer().appendChild(e);return e}
+/* a tied minigame: toss a coin with each player's face on one side; resolves to the winner (0 or 1) */
+async function tieFlip(alive=()=>true){const w=Math.random()<.5?0:1;if(!alive())return w;
+ const face=(i,bk)=>`<div class="tfF${bk?' bk':''}" style="--pc:${players[i].css};--pb:${i?'#D6E4FF':'#FFE0DC'}"><img src="${PORT[i]||''}"><em>P${i+1}</em></div>`;
+ const e=fxAdd('tfW',`<div class="tfHd"><b>TIE!</b><i>Coin flip decides the winner</i></div><div class="tfSh"></div><div class="tfCo">${face(0)}${face(1,1)}</div>`);
+ const co=e.querySelector('.tfCo'),sh=e.querySelector('.tfSh'),B=2300,D=B/FAST,turns=7,end=turns*360+(w?180:0);
+ await wait(500);if(!alive()){e.remove();return w}
+ beep(520,.06,.05,'triangle');
+ co.animate([{transform:'translateY(0) rotateX(0deg) scale(1)',easing:'cubic-bezier(.25,.8,.4,1)'},{transform:`translateY(-22cqh) rotateX(${end*.55}deg) scale(1.15)`,offset:.45,easing:'cubic-bezier(.6,0,.8,.6)'},{transform:`translateY(0) rotateX(${end-25}deg) scale(1)`,offset:.82,easing:'ease-out'},{transform:`translateY(-2.5cqh) rotateX(${end+8}deg) scale(1)`,offset:.91},{transform:`translateY(0) rotateX(${end}deg) scale(1)`}],{duration:D,fill:'forwards'});
+ sh.animate([{opacity:1,transform:'translateX(-50%) scale(1)'},{opacity:.35,transform:'translateX(-50%) scale(.55)',offset:.45},{opacity:1,transform:'translateX(-50%) scale(1)',offset:.82},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:D,fill:'forwards'});
+ const tk=setInterval(()=>beep(900+Math.random()*300,.02,.025,'square'),110/FAST);
+ await wait(B*.82);clearInterval(tk);thud();await wait(B*.18);
+ if(!alive()){e.remove();return w}
+ ding();e.insertAdjacentHTML('beforeend',`<div class="tfWn" style="--pc:${players[w].css}">PLAYER ${w+1} WINS THE TOSS!</div>`);
+ await wait(1500);e.classList.add('out');await wait(350);e.remove();return w}
 const BPTS=(()=>{let p='';for(let i=0;i<28;i++){const a=i/28*PI*2,R=i%2?30:48+(i%4==0?4:0);p+=`${(Math.cos(a)*R).toFixed(1)},${(Math.sin(a)*R).toFixed(1)} `}return p})();
 function burst(txt,col,v3,dx=0,dy=0,rot=-6,big=1){const p=v3?scrV(v3):{x:50,y:40};const x=clamp(p.x+dx,14,86),y=clamp(p.y+dy,18,80);
  const e=fxAdd('bst',`<div class="bsi" style="--r:${rot}deg;--s:${big}"><svg viewBox="-55 -55 110 110"><polygon points="${BPTS}" fill="${col}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg><b>${txt}</b></div>`,`left:${x}%;top:${y}%`);setTimeout(()=>e.remove(),1250)}
@@ -4546,6 +4574,20 @@ function step(draw){let dt=Math.min(clock.getDelta(),draw?.05:.5);if(paused){tPa
  if(draw)renderFrame()}
 window.SISE={view:(x,y,z,lx,ly,lz)=>{camOv=null;setCam(()=>V(x,y,z),()=>V(lx,ly,lz));cine.set(x,y,z);cineL.set(lx,ly,lz)},free:()=>{camOv=null},hideUI:h=>ui.style.display=h?'none':'',tie:(a)=>{players[0].stars=a;players[1].stars=a;round=5;return finale(runId)},acc:()=>{phase='travel';return accident(runId)},get s(){return {phase,cur,round,bonus:BONUS[bonus].k,order:order.map(s=>s.n+(s.x2?'x2':'')),stars:players.map(p=>p.stars),dbl:players.map(p=>p.dbl),stats:JSON.parse(JSON.stringify(stats)),results:[...results],pd:+pd.toFixed(2),pm:pieceMode,camOv:!!camOv}},fast:n=>FAST=n,ao:v=>useAO=v,exp:()=>({THREE,world,P,level,route,spaces,scene,makeBike,GCOL,arena:level&&level.arena,SNAP,PORT,ICN,x2ic}),ri:()=>{renderer.info.autoReset=false;renderer.info.reset();renderer.render(scene,camera);const r=renderer.info.render.calls+' calls '+(renderer.info.render.triangles/1000|0)+'k tris';renderer.info.autoReset=true;return r},pr:v=>{renderer.setPixelRatio(v);resize()},hz:(n=200)=>{const sv=order;let a=0,b=0,t=0;for(let k=0;k<n;k++){const pool=spaces.filter(s=>s.n>0).sort(()=>Math.random()-.5);order=pool.slice(0,5);for(const w of RULES[cur].events){t++;if(legHazard(w))a++}planAccidents();for(const w of evPlan)if(legHazard(w))b++}order=sv;return `fixed ${(a/t*100).toFixed(0)}% planned ${(b/t*100).toFixed(0)}%`},pc:()=>{const t=performance.now();pickCam(P[0].g.position.clone(),V(0,0,1));return performance.now()-t},accH:async(tp)=>{for(let d=0;d<route.total;d+=.25){const sg=route.segAt(d);if(tp?sg.type==tp:level.hazards.includes(sg.type)){pd=sg.start+sg.len*.5;break}}pieceMode="route";phase="travel";P.forEach(c=>c.faceMode="route");await new Promise(r=>setTimeout(r,250));return accident(runId)},pp:()=>[0,1].map(scrPt),shot:()=>{renderFrame();return renderer.domElement.toDataURL('image/jpeg',.6)},at:k=>{const s=spaces.find(x=>x.n==k);pieceMode='route';pd=s.d;phase='play';snapCam=true;P.forEach(c=>{c.faceMode='cam';setState(c,'think')})},end:w=>{players[w].stars=3;players[1-w].stars=2;return endGame(w)},start:()=>startGame(),roll:()=>startRoll(),key:c=>keyHandler&&keyHandler(c),
  win:w=>{const b=document.querySelector(`[data-w="${w}"]`);if(b)b.click()},level:i=>{runId++;resetMatch();load(i);bonus=Math.random()*3|0;phase='idle';drawUI('<div class="abs" style="left:50%;top:60%;transform:translateX(-50%)"><span class="btn gold" id="go">Roll Minigames</span></div>')}};
+/* the start-up portraits are taken before the Blender pup models arrive: once both are in, take them again from the new models
+   (all in one task, so the screen never shows the portrait set-up) and swap every old picture already on screen */
+function remakePortraits(){const cv=renderer.domElement,old=PORT.slice();
+ const keep={bg:scene.background,cp:camera.position.clone(),cq:camera.quaternion.clone(),vis:scene.children.map(o=>o.visible),pups:P.map(c=>({v:c.g.visible,p:c.g.position.clone(),r:c.g.rotation.clone(),st:c.state,tag:c.tag.visible,blob:c.blob.visible,ry:c.root.position.y}))};
+ const cards=cardSpr.map(s=>s.visible),rt=renderer.getRenderTarget();
+ try{renderer.setRenderTarget(null);scene.children.forEach(o=>{if(!P.some(c=>c.g===o)&&!o.isLight)o.visible=false});
+  P.forEach((c,i)=>{P.forEach(o=>o.g.visible=o===c);c.g.position.set(0,0,0);c.g.rotation.set(0,0,0);setState(c,'happy');c.tag.visible=false;c.blob.visible=false;cardSpr[i].visible=false;animHusky(c,.35,0);c.root.position.y=0;c.g.updateMatrixWorld(true);
+   scene.background=new THREE.Color(i?0xD6E4FF:0xFFE0DC);camera.position.set(.18,1.02,1.75);camera.lookAt(0,.95,0);camera.updateMatrixWorld();renderer.render(scene,camera);
+   const W=cv.width,H=cv.height,sz=Math.min(W,H)*.62,c2=document.createElement('canvas');c2.width=c2.height=180;c2.getContext('2d').drawImage(cv,(W-sz)/2,(H-sz)/2,sz,sz,0,0,180,180);PORT[i]=c2.toDataURL('image/png')})}
+ catch(e){console.warn('portraits',e)}
+ finally{scene.background=keep.bg;camera.position.copy(keep.cp);camera.quaternion.copy(keep.cq);camera.updateMatrixWorld();scene.children.forEach((o,k)=>o.visible=keep.vis[k]);
+  P.forEach((c,i)=>{const k=keep.pups[i];c.g.visible=k.v;c.g.position.copy(k.p);c.g.rotation.copy(k.r);setState(c,k.st);c.tag.visible=k.tag;c.blob.visible=k.blob;c.root.position.y=k.ry});cardSpr.forEach((s,i)=>s.visible=cards[i]);
+  renderer.setRenderTarget(rt);try{renderFrame()}catch(e){}}
+ document.querySelectorAll('img').forEach(im=>{const k=old.indexOf(im.getAttribute('src'));if(k>=0&&PORT[k])im.src=PORT[k]})}
 function makeSnapshots(){const fd=document.getElementById('fade');fd.style.transition='none';fd.style.opacity=1;resize();const cv=renderer.domElement;
  const grab=(w,h,sx,sy,sw,sh,type='image/jpeg')=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,sx,sy,sw,sh,0,0,w,h);return c.toDataURL(type,.9)};
  P.forEach(c=>c.g.visible=false);
@@ -4937,11 +4979,11 @@ async function realOrFake(onDone,opt={}){const id=runId,alive=()=>id==runId;cons
   if(got==null)P.forEach(c=>setState(c,'sad'));await holdSkip(Lk.fake?2600:1700,alive,600)};
  for(let r=0;r<deck.length;r++){if(!alive())return;await playRound(deck[r],`Link ${r+1} / ${deck.length}`,Math.max(3600,6800-r*340))}
  let tb=0;while(s[0]==s[1]&&alive()&&tb<3){tb++;await toast(T2('Tied!','Tiebreak link!','#E8473F'),1200);const pool=Math.random()<.5?ML_FAKE:ML_REAL,Lk={...pool[Math.random()*pool.length|0],fake:pool==ML_FAKE};await playRound(Lk,'Tiebreak',5000)}
- if(!alive())return;w=s[0]==s[1]?(Math.random()<.5?0:1):(s[0]>s[1]?0:1);
+ if(!alive())return;const tied=s[0]==s[1];w=tied?(await tieFlip(alive)):(s[0]>s[1]?0:1);if(!alive())return;
  /* score on the board */
  keyHandler=null;ui.innerHTML='<div id="toast" class="abs card"></div>';drawBoard('score',{s,w});drawScreen(null);
  setCam(()=>V(-.1,2.05,.5),()=>V(-.6,1.55,-4.9),3,true);letterbox(true);fanfareS();await wait(900);if(!alive())return;
- await owlSay(`Pencils down! Player ${w+1} spotted the most fakes: <b>${s[w]} to ${s[1-w]}</b>. Hoo-ray!`,alive,1);if(!alive())return;
+ await owlSay(tied?`Pencils down! A tie, <b>${s[0]} to ${s[1]}</b>! The coin picked Player ${w+1}. Hoo-ray!`:`Pencils down! Player ${w+1} spotted the most fakes: <b>${s[w]} to ${s[1-w]}</b>. Hoo-ray!`,alive,1);if(!alive())return;
  setCam(()=>V(0,1.45,-3.7),()=>V(0,.95,-1.0),3.5,true);setState(P[w],'happy');setState(P[1-w],'sad');confetti(P[w].g.position.clone().add(V(0,1.4,0)),26,.8);await wait(1300);if(!alive())return;
  /* lesson, like the scam scenes */
  setCam(()=>V(-.1,2.05,.5),()=>V(-.6,1.55,-4.9),3,true);
@@ -5345,7 +5387,7 @@ async function parcelPanic(onDone,opt={}){const id=runId,alive=()=>id==runId;con
    await wait(ok?1500:3000)}
   if(!alive())return;tEnd[i]=performance.now();kk[i]=N;st[i]={ph:'done'};card(i);live();setState(c,'happy')};
  await Promise.all([lane(0),lane(1)]);S.run=0;keyHandler=null;if(!alive())return;
- const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(tEnd[0]!=tEnd[1]?(tEnd[0]<tEnd[1]?0:1):(Math.random()<.5?0:1));
+ const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(tEnd[0]!=tEnd[1]?(tEnd[0]<tEnd[1]?0:1):(await tieFlip(alive)));
  /* score on the board */
  await wait(500);ui.innerHTML='<div id="toast" class="abs card"></div>';drawPB('score',{s,w});
  setCam(()=>V(.35,2.55,-1.9),()=>V(0,1.55,3.6),3,true);letterbox(true);fanfareS();P.forEach(c=>{c.faceMode='half';c.faceT=pel.position.clone()});await wait(900);if(!alive())return;
@@ -5756,7 +5798,7 @@ async function fakeShopMarket(onDone,opt={}){const id=runId,alive=()=>id==runId;
   const rk=R.shops.findIndex(S=>S.real);burst('REAL SHOP ✓','#2A8F57',A.stalls[rk].position.clone().add(V(0,2.4,-1)),0,0,-6,.9);await wait(1500);if(!alive())return;
   ui.innerHTML='<div id="toast" class="abs card"></div>';await shutAll(1);if(!alive())return}
  const s=pl.map(p=>p.stars),m=pl.map(p=>p.money);
- const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(m[0]!=m[1]?(m[0]>m[1]?0:1):(Math.random()<.5?0:1));
+ const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(m[0]!=m[1]?(m[0]>m[1]?0:1):(await tieFlip(alive)));
  /* score */
  drawMB('score',{s,m,w});setCam(()=>V(0,6.0,-3.6),()=>V(0,5.25,5.4),3,true);letterbox(true);fanfareS();P.forEach(c=>{c.faceMode='cam'});await wait(900);if(!alive())return;
  await Promise.all([pelWalk(hen,V(2.15,0,.05),2.2,alive),...P.map((c,i)=>labWalk(c,V(i?-.92:.92,0,.4),3,alive))]);hen.rotation.y=-PI/2-.5;setCam(()=>V(.9,2.1,-4.4),()=>V(1.0,1.05,.4),3,true);P.forEach(c=>{c.faceMode='half';c.faceT=hen.position.clone()});
@@ -6244,7 +6286,7 @@ async function hgHangUp(onDone,opt={}){const id=runId,alive=()=>id==runId,inMatc
   if(R.pl.some(p=>p.res.k!='ok'&&R.call.scam)){gr.userData.shock=1.4;beep(150,.4,.07,'sawtooth');shake(.05)}else{gr.userData.cheer=1.2;ding()}
   await wait(2600);if(!alive())return}
  const s=R.pl.map(p=>p.stars),tt=R.pl.map(p=>p.tt||0);
- const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* score on Granny's TV */
  ui.innerHTML='<div id="toast" class="abs card"></div>';hgDrawTV('score',{s,w});letterbox(true);fanfareS();
  await Promise.all([labPath(P[0],[V(1.0,0,1.8),V(3.7,0,2.6)],3,alive),labWalk(P[1],V(2.1,0,2.6),3,alive)]);if(!alive())return;P.forEach(c=>{c.faceMode='cam'});
@@ -6424,7 +6466,7 @@ function jtMakePlane(S=1){const g=new THREE.Group(),B=new THREE.Group();B.scale.
  const N=[0,0,1.1],L=[-.75,.1,-.85],R=[.75,.1,-.85],C=[0,0,-.85],K=[0,-.3,-.85];
  const pos=[...N,...C,...L,...N,...R,...C,...N,...K,...C],uv=[.5,1,.5,0,0,0,.5,1,1,0,.5,0,.5,1,.6,.1,.5,.1];
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
- const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:jtFlyerTex(),roughness:.85,side:THREE.DoubleSide}));m.castShadow=true;B.add(m);
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:(()=>{/* its own mirrored copy: the ending camera looks at the plane from the tail, so the flyer must read that way */const f=jtFlyerTex().clone();f.repeat.x=-1;f.offset.x=1;f.needsUpdate=true;return f})(),roughness:.85,side:THREE.DoubleSide}));m.castShadow=true;B.add(m);
  g.userData.seat=i=>g.localToWorld(V((i?-.33:.33)*S,.1*S,-.38*S));return g}
 /* pups ride the plane: keep them on its wings every frame */
 function jtRide(K,pl,on=[0,1]){return K.tick(()=>{pl.updateMatrixWorld(true);on.forEach(i=>{const c=P[i];c.g.position.copy(pl.userData.seat(i));c.g.rotation.y=pl.rotation.y})})}
@@ -6691,7 +6733,7 @@ async function jtEasyJob(onDone,opt={}){const id=runId,alive=()=>id==runId,inMat
   if(R.pl.some(p=>p.st=='fell')){dr.userData.shock=1.2}else{dr.userData.cheer=1.2}
   await wait(2600);if(!alive())return;
   await Promise.all([0,1].map(i=>A.cars[i].position.y>.01?jtCarTo(i,0,1.0):null));await wait(300);if(!alive())return}
- const s=R.pl.map(p=>p.stars);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const s=R.pl.map(p=>p.stars);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* score on the job board */
  ui.innerHTML='<div id="toast" class="abs card"></div>';jtDrawBoard('score',{s,w});letterbox(true);fanfareS();A.ride=[false,false];resetCars();
  await Promise.all(P.map((c,i)=>labPath(c,[V(JT_CX[i],0,2.4),V(i?2.2:3.6,0,2.6)],3,alive)));if(!alive())return;P.forEach(c=>{c.faceMode='cam'});
@@ -6703,9 +6745,10 @@ async function jtEasyJob(onDone,opt={}){const id=runId,alive=()=>id==runId,inMat
  dr.userData.cheer=1.2;await DS('I just <b>blocked</b> "HR Jenny" and reported the chat. Next time I\'ll find a job that <b>pays me</b>!');if(!alive())return;
  await scLesson('Job Scams',[['bad','Easy money for likes, reviews or follows','A stranger paying you for tiny tasks is bait. The first small money is real, so you trust them.'],['bad','"Pay first": VIP task, fee, tax, starter kit, "unlock your money"','A real job never makes you pay. Once you pay, they ask again and again.'],['bad','"Send your ID card or bank book", "rent us your account", "type your PIN"','Criminals use your name and your account. Renting your account is a crime, too.'],['ok','Stop, block, tell an adult. Tricked? Call 1441','Call your bank right away and report it to the police hotline 1441.']],alive);if(!alive())return;
  /* home: Dee folds the flyer into a paper plane */
- bv.position.set(1.7,0,2.5);dr.position.set(-1.2,0,2.4);
- setCam(()=>V(0,2.6,-4.4),()=>V(0,1.0,1.4),3,true);letterbox(true);
- await Promise.all([labWalk(P[0],V(.7,0,1.9),3,alive),labWalk(P[1],V(-.5,0,1.9),3,alive),pelWalk(dr,V(-1.2,0,2.4),1.8,alive)]);if(!alive())return;dr.rotation.y=PI;P.forEach(c=>{c.faceMode='cam';setState(c,'happy')});
+ bv.position.set(1.7,0,2.5);dr.position.set(-1.75,0,2.1);
+ /* Dee stands clear of Player 2 (not behind the police hat); the camera sits back so the whole score board is in the shot */
+ setCam(()=>V(.35,2.45,-4.9),()=>V(.45,1.3,1.6),3,true);letterbox(true);
+ await Promise.all([labWalk(P[0],V(.7,0,1.9),3,alive),labWalk(P[1],V(-.5,0,1.9),3,alive),pelWalk(dr,V(-1.75,0,2.1),1.8,alive)]);if(!alive())return;dr.rotation.y=PI+.25;P.forEach(c=>{c.faceMode='cam';setState(c,'happy')});
  await DS('Here, take that silly flyer. I folded it into a <b>paper plane</b>. It will fly you home!');if(!alive())return;
  {const pl=K.keep(jtMakePlane(1.5));A.g.add(pl);pl.position.set(0,.35,.5);pl.rotation.y=0;pl.scale.setScalar(.01);await tween(.4,k=>pl.scale.setScalar(.01+.99*k));beep(900,.05,.04,'triangle');
   for(let i=0;i<2;i++){const c=P[i],a=c.g.position.clone(),b=pl.userData.seat(i);setState(c,'jump');c.faceMode='fixed';await tween(.45,k=>{c.g.position.lerpVectors(a,b,k);c.g.position.y+=Math.sin(k*PI)*.6});thud()}
@@ -6768,7 +6811,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .dvGo .fcKey{flex:none;animation:mlNud .9s ease-in-out infinite}.dvGo.t .fcKey{background:#2F6BDB;box-shadow:0 .35cqw 0 #1D4A9E}.dvGo.f .fcKey{background:#E8473F;box-shadow:0 .35cqw 0 #9A2A22}.dvGo.r .fcKey{background:#2A8F57;box-shadow:0 .35cqw 0 #1E6B40}
 .dvGo.done{background:#DDF5E6;color:#1E6B40}.dvGo.done .fcKey{animation:none;background:#3BB273;box-shadow:0 .35cqw 0 #1E6B40}
 /* W3: the film countdown between the board and the studio */
-.dvCW{position:absolute;inset:0;z-index:60;overflow:hidden;background:#1B1B1F;opacity:0;animation:hcIn .2s forwards;pointer-events:none}
+.dvCW{position:absolute;inset:0;z-index:60;overflow:hidden;background:#1B1B1F;opacity:0;animation:dvCwIn .2s forwards;pointer-events:none}
+/* stays at 98%: a fully opaque cover makes the browser stop showing the game canvas, and the studio reveal then stalls a frame for ~0.3 s */
+@keyframes dvCwIn{to{opacity:.98}}
 .dvCW:before,.dvCW:after{content:'';position:absolute;top:0;bottom:0;width:5cqw;background:repeating-linear-gradient(#1B1B1F 0 1.6cqw,#EDE6D6 1.6cqw 3.6cqw,#1B1B1F 3.6cqw 5cqw);background-size:2.4cqw 5cqw;background-repeat:repeat-y;background-position:center}
 .dvCW:before{left:1cqw}.dvCW:after{right:1cqw}
 .dvLd{position:absolute;left:50%;top:50%;width:34cqh;height:34cqh;margin:-17cqh 0 0 -17cqh;border-radius:50%;border:.6cqw solid #EDE6D6;box-shadow:0 0 0 2.2cqh #1B1B1F,0 0 0 2.6cqh #EDE6D6}
@@ -6793,6 +6838,7 @@ const DV_WHO=[
   fake:'I\'m stuck abroad! Send <b>5,000฿</b> for a ticket, now!',real:'Your parcel is here! It\'s <b>50฿</b> cash when I drop it off.'}];
 const DV_MV=[{e:'👋',n:'WAVE'},{e:'↪️',n:'TURN'},{e:'👃',n:'NOSE'}];
 const DV_PRAC=[{w:1,fake:1,tell:1},{w:2,fake:0,tell:-1}];
+const DV_STUN=2000;/* ms a wrong answer stuns the player in real play */
 const DV_KEYS=[{KeyA:'T',KeyS:'F',KeyD:'R'},{KeyJ:'T',KeyK:'F',KeyL:'R'}],DV_KL=[['A','S','D'],['J','K','L']];
 const DV_MD=1.3,DV_TT=[16000,15000,14000,13000,12000,12000],DV_BZ=3.4,DV_PX=[1.08,-1.08],DV_PZ=-.3,DV_N=6;
 const DV_CSPK='<small style="color:#2E9C4A">CAMMY · FX MAKEUP ARTIST</small>';
@@ -7048,8 +7094,9 @@ function dvCardHTML(i,G){const p=G.pl[i],[kT,kF,kR]=DV_KL[i],C=G.C;let sc='',un=
   if(G.mode=='play'&&p.v&&p.v.state=='live'&&!G.over)sc+=`<i class="dvTmr" id="dvTm${i}" style="width:100%"></i>`;
   if(p.canReady)sc+=`<div class="dvBar one"><span class="bR"><i>${kR} · I'M READY!</i></span></div>`;
   else{const live=p.v&&p.v.state=='live'&&!p.done&&!p.out&&!G.over,hk=G.mode=='play'?dvHint(p):p.hl,h=x=>live&&hk==x&&G.mode!='play'?' hl':'';
-   const lt=!live||p.busy||p.n>=3,lf=!live||p.n<1,lr=!live||p.n<3,B=(c,k,ic,lb,off,lk)=>`<span class="b${c.toUpperCase()}${off?' off':''}${lk?' dvLk':''}${h(c.toUpperCase())}"><i><b>${k}</b>${ic}</i>${lb}</span>`;
-   sc+=`<div class="dvBar">${B('t',kT,'🔍','TEST',lt,0)}${B('f',kF,'🎭','FAKE!',lf,live&&p.n<1)}${B('r',kR,'✅','REAL',lr,live&&p.n<3)}</div>`}
+   /* real play: all three keys open (grey only while stunned or mid-test), no lock icons; practice keeps its step-by-step locks */
+   const pl=G.mode=='play',stn=pl&&p.stunT>performance.now(),lt=!live||p.busy||p.n>=3||stn,lf=!live||(pl?p.busy||stn:p.n<1),lr=!live||(pl?p.busy||stn:p.n<3),B=(c,k,ic,lb,off,lk)=>`<span class="b${c.toUpperCase()}${off?' off':''}${lk?' dvLk':''}${h(c.toUpperCase())}"><i><b>${k}</b>${ic}</i>${lb}</span>`;
+   sc+=`<div class="dvBar">${B('t',kT,'🔍','TEST',lt,0)}${B('f',kF,'🎭','FAKE!',lf,!pl&&live&&p.n<1)}${B('r',kR,'✅','REAL',lr,!pl&&live&&p.n<3)}</div>`}
   if(p.msg)un+=`<div class="fsMsg ${p.msg.k}"><b>${p.msg.h}</b>${p.msg.t||''}</div>`;
   if(p.tip)un+=`<div class="fsStep"><i class="ppAv" style="border-color:#2E9C4A;color:#2E9C4A">C</i><div><em>${p.step}</em>${p.tip}</div></div>`}
  return `<div class="dvPh ${i?'r':'l'}" id="dvC${i}" style="--pc:${players[i].css}"><div class="dvSc">${top}${sc}</div>${un?`<div class="dvUn">${un}</div>`:''}</div>`}
@@ -7073,6 +7120,7 @@ function dvCall(G,alive){const A=DVR,C=G.C,W=DV_WHO[C.w],im=dvImg(W.im());G.over
   T_(()=>{G.pl.forEach(p=>p.v.state='live');t0=performance.now();beep(1320,.06,.04,'sine');[0,1].forEach(i=>dvCard(i,G))},1100);
   const endCall=()=>{if(G.over)return;G.over=true;G.pl.forEach(p=>{p.busy=false});[0,1].forEach(i=>dvCard(i,G));T_(finish,G.mode=='play'?700:1200)};
   const act=(i,a)=>{const p=G.pl[i],c=P[i];if(done||G.over||p.v.state!='live'||p.done||p.out)return;
+   if(p.stunT>performance.now()){beep(160,.06,.03,'triangle');return}
    if(p.canReady)return;
    if(a=='T'){if(p.busy)return;if(p.n>=3){p.msg=G.mode=='play'?{k:'tip',h:'All 3 tests done!',t:'Your call: FAKE or REAL?'}:{k:'tip',h:'All 3 tests done!',t:p.saw?'It glitched: FAKE!':'No glitch: REAL!'};dvCard(i,G);return}
     if(G.mode=='play'&&dvHint(p)=='T')fsGood[i]++;
@@ -7091,8 +7139,10 @@ function dvCall(G,alive){const A=DVR,C=G.C,W=DV_WHO[C.w],im=dvImg(W.im());G.over
    if(right){G.won=i;p.pts++;p.pop=1;p.done=true;p.msg={k:'ok',h:`FIRST! +1 ★`,t:C.fake?'You caught the fake!':'It really was them!'};setState(c,'happy');ding();
     burst(C.fake?'FAKE!':'REAL ✓',players[i].css,c.g.position.clone().add(V(0,1.7,0)),0,0,i?6:-6,.9);confetti(c.g.position.clone().add(V(0,1.3,0)),12,.5);
     const o=G.pl[1-i];if(!o.done&&!o.out)o.msg={k:'no',h:'Too slow!',t:`Player ${i+1} got it first.`};endCall();return}
-   p.out=true;p.pts=Math.max(0,p.pts-1);p.pop=1;p.msg=C.fake?{k:'no',h:'SCAMMED! −1 ★',t:'It glitched... it was a fake!'}:{k:'no',h:'WRONG! −1 ★',t:'It really was them!'};setState(c,'sad');beep(180,.25,.06,'square');shake(.05);
-   burst('OOPS!','#E8473F',c.g.position.clone().add(V(0,1.7,0)),0,0,i?6:-6,.8);dvCard(i,G);if(G.pl.every(q=>q.out||q.done))endCall()};
+   /* wrong: a short stun, no stars lost; after it the player can answer again (the other player may get there first) */
+   p.stunT=performance.now()+DV_STUN/FAST;p.msg={k:'no',h:'WRONG! 😵 Stunned!',t:'Wait a moment, then try again.'};setState(c,'dizzy');beep(180,.25,.06,'square');shake(.05);
+   burst('OOPS!','#E8473F',c.g.position.clone().add(V(0,1.7,0)),0,0,i?6:-6,.8);dvCard(i,G);
+   T_(()=>{if(G.over||p.done)return;p.msg=null;setState(c,'think');dvCard(i,G)},DV_STUN)};
   const iv=setInterval(()=>{if(done)return;if(!alive()){finish();return}if(G.mode!='play'||!t0||G.over)return;const tt=DV_TT[G.k-1]||12000,r=Math.max(0,1-(performance.now()-t0)*FAST/tt);
    G.pl.forEach((p,i)=>{const b=document.getElementById('dvTm'+i);if(b)b.style.width=(r*100).toFixed(1)+'%'});
    if(r<=0){G.pl.forEach(p=>{if(!p.done&&!p.out)p.msg={k:'tip',h:'Time\'s up!',t:'The caller hung up.'}});endCall()}},80);
@@ -7159,7 +7209,7 @@ async function dvDeepfake(onDone,opt={}){const id=runId,alive=()=>id==runId,inMa
  /* ---- 6 calls ---- */
  const R={mode:'play',pl:[0,1].map(()=>({pts:0}))},calls=dvMakeCalls();
  for(let k=0;k<DV_N;k++){R.k=k+1;R.C=calls[k];dvMonDraw('call',{k:k+1,n:DV_N});await dvCall(R,alive);if(!alive())return;await dvReveal(R,alive);if(!alive())return;await wait(300)}
- const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* score on the monitor, Cammy steps out */
  ui.innerHTML='<div id="toast" class="abs card"></div>';A.vid=[null,null];dvMonDraw('score',{s,w});letterbox(true);fanfareS();
  ca.visible=true;CU.setMask(null);A.setSet('fake');Object.values(A.callers).forEach(m=>{if(m)m.visible=false});ca.position.set(0,.14,DV_BZ+.15);ca.rotation.set(0,PI,0);await A.curtain(true,.5);
@@ -7498,7 +7548,7 @@ async function kyLoveSong(onDone,opt={}){const id=runId,alive=()=>id==runId,inMa
  /* ---- the song ---- */
  const R={mode:'play',pl:[0,1].map(()=>({pts:0}))};camPlay();
  await kySing(R,KY_SONG,alive);if(!alive())return;
- const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* the reveal: Prince Charming falls off the screen, a scam gang is behind it */
  ui.innerHTML='<div id="toast" class="abs card"></div>';letterbox(true);
  P.forEach((c,i)=>{c.faceMode='half';c.faceT=V(KY_TVX[i],2,KY_TVZ)});sweep(900,200,.8/FAST,.04,'sawtooth');
@@ -7972,7 +8022,7 @@ async function tpTourist(onDone,opt={}){const id=runId,alive=()=>id==runId,inMat
  /* ---- the walk ---- */
  const R={mode:'play',pl:[0,1].map(()=>({pts:10}))};camPlay();GU.walk=true;
  try{await tpWalk(R,TP_RUN,alive)}finally{GU.walk=false}if(!alive())return;
- const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* score */
  ui.innerHTML=`<div class="tpRes">${[0,1].map(i=>`<div style="--pc:${players[i].css}">PLAYER ${i+1}<b>€${s[i]}</b>${i==w?'<em>★ WINNER ★</em>':'<em>&nbsp;</em>'}</div>`).join('<hr>')}</div><div id="toast" class="abs card"></div>`;letterbox(true);
  fanfareS();setState(P[w],'happy');setState(P[1-w],s[0]==s[1]?'happy':'sad');confetti(P[w].g.position.clone().add(V(0,1.4,0)),26,.8,[0xE2424B,0x2F6BDB,0xFFFFFF,0xFFD23F]);
@@ -8497,7 +8547,7 @@ async function ogGallery(onDone,opt={}){const id=runId,alive=()=>id==runId,inMat
  /* ---- the real round ---- */
  fsGood=[0,0];const R={mode:'play',pl:[0,1].map(()=>({pts:0}))};camPlay();
  await ogRound(R,OG_RUN,alive);if(!alive())return;
- const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(Math.random()<.5?0:1);
+ const s=R.pl.map(p=>p.pts);const w=s[0]!=s[1]?(s[0]>s[1]?0:1):(await tieFlip(alive));
  /* score */
  holdGuns(false);
  ui.innerHTML=`<div class="ogRes">${[0,1].map(i=>`<div style="--pc:${players[i].css}">PLAYER ${i+1}<b>🎟 ${s[i]}</b>${i==w?'<em>★ WINNER ★</em>':'<em>&nbsp;</em>'}</div>`).join('<hr>')}</div><div id="toast" class="abs card"></div>`;letterbox(true);
@@ -8924,7 +8974,7 @@ async function twTug(onDone,opt={}){const id=runId,alive=()=>id==runId,inMatch=!
  /* ---- the real tug ---- */
  fsGood=[0,0];const R={mode:'play'};camPlay();A.cheer=true;
  await twRound(R,TW_RUN,alive);if(!alive())return;A.cheer=false;
- const Ls=R.lanes,score=Ls.map(L=>L.done?100-L.t:L.r);const w=score[0]!=score[1]?(score[0]>score[1]?0:1):(Math.random()<.5?0:1);
+ const Ls=R.lanes,score=Ls.map(L=>L.done?100-L.t:L.r);const w=score[0]!=score[1]?(score[0]>score[1]?0:1):(await tieFlip(alive));
  /* score */
  const txt=L=>L.done?`⏱ ${L.t.toFixed(1)}s`:`🪢 ${Math.round((L.r+1)*50)}%`;
  ui.innerHTML=`<div class="twRes">${[0,1].map(i=>`<div style="--pc:${players[i].css}">PLAYER ${i+1}<b>${txt(Ls[i])}</b>${i==w?'<em>★ WINNER ★</em>':'<em>&nbsp;</em>'}</div>`).join('<hr>')}</div><div id="toast" class="abs card"></div>`;letterbox(true);
