@@ -559,6 +559,16 @@ html.fs #stage{border-radius:0}
 </div>
 <script type="module">
 import * as THREE from 'three';
+/* ===== game clock that stops while the pause menu is open: minigame timers, waits and typewriters all read performance.now()
+   or use setTimeout/setInterval, so freezing those three freezes every game's time (CSS/Web animations are paused in pmSet) ===== */
+{const RN=performance.now.bind(performance),ST=window.setTimeout.bind(window),CT=window.clearTimeout.bind(window),SI=window.setInterval.bind(window);
+ let acc=0,ps=null,nid=1e7;const tm=new Map();
+ window.gameClockPause=on=>{if(on&&ps==null)ps=RN();else if(!on&&ps!=null){acc+=RN()-ps;ps=null}};
+ performance.now=()=>(ps!=null?ps:RN())-acc;
+ window.setTimeout=(fn,ms,...a)=>{if(typeof fn!='function')return ST(fn,ms,...a);const id=++nid,d0=Math.max(0,+ms||0),due=performance.now()+d0;
+  const arm=d=>tm.set(id,ST(()=>{if(ps!=null){arm(80);return}const left=due-performance.now();if(left>1){arm(left);return}tm.delete(id);fn(...a)},d));arm(d0);return id};
+ window.clearTimeout=id=>{if(tm.has(id)){CT(tm.get(id));tm.delete(id)}else CT(id)};
+ window.setInterval=(fn,ms,...a)=>typeof fn!='function'?SI(fn,ms,...a):SI(()=>{if(ps==null)fn(...a)},ms)}
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -628,7 +638,9 @@ function makeWaterNormal(){const N=256,c=document.createElement('canvas');c.widt
 const waterN=makeWaterNormal();
 
 let world=null,updaters=[],escalators=[];
-function clearWorld(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()})}world=new THREE.Group();scene.add(world);updaters=[];escalators=[]}
+function clearWorld(){if(world){scene.remove(world);/* free the old board's geometry and its sign/label textures from the GPU (every Home rebuilds ~40 of them);
+ materials stay, so their compiled shaders are kept and the next board does not hitch */
+ const tx=new Set();world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture&&!v.isRenderTargetTexture)tx.add(v)}})});tx.forEach(t=>t.dispose())}world=new THREE.Group();scene.add(world);updaters=[];escalators=[]}
 const add=o=>(world.add(o),o);
 
 /* ===== sculpted Blender models (mockup/blender/husky.py → mockup/models/*.glb, embedded by build.js) ===== */
@@ -3318,7 +3330,7 @@ function confettiAt(el,n=16,rx=16,ry=6){if(!el)return;for(let i=0;i<n;i++){const
 var DESK={};
 SPK.guard='<small style="color:#2F6BDB">OFFICER RINGO · MALL SECURITY</small>';
 document.head.insertAdjacentHTML('beforeend',`<style>
-.fadeK{position:absolute;inset:0;background:#1d2340;opacity:0;transition:opacity .35s;pointer-events:none;z-index:40}.fadeK.on{opacity:1}
+.fadeK{position:absolute;inset:0;background:#1d2340;opacity:0;transition:opacity .35s;pointer-events:none;z-index:40}.fadeK.on{opacity:.98}
 .callUI.web{background:linear-gradient(#FFFFFF,#F2F6FF);color:#1d2340;border-color:#C9D3EA}
 .callUI.web .ctop{color:#8a93b8}.callUI.web .ctop b{color:#E8243F}
 .callUI.web .nm{color:#E0408A}.callUI.web .nb{color:#5b6283}
@@ -3999,7 +4011,7 @@ async function toast(html,ms=1900){ms=Math.max(ms,1300+html.replace(/<[^>]+>/g,'
  await wait(ms);if(id==toastN){const e2=document.getElementById('toast');if(e2)e2.classList.add('out')}await wait(280);if(id==toastN){const e3=document.getElementById('toast');if(e3)e3.classList.remove('show','out')}}
 const hl=c=>(/^#[0-9a-f]{6}$/i.test(c)&&c.toLowerCase()!='#1d2340')?c+'4D':'#FFD23F80';
 const T2=(small,big,color='#1d2340')=>`${small?`<div class="tsm">${small}</div>`:''}<div class="tbig"><span class="mk" style="--mkc:${hl(color)}">${big}</span></div>`;
-const fade=on=>{document.getElementById('fade').style.opacity=on?1:0;return wait(420)};
+const fade=on=>{document.getElementById('fade').style.opacity=on?.98:0/* never fully opaque: a fully covered game canvas stalls ~0.1-0.3 s when it is revealed */;return wait(420)};
 
 /* ===== flow: title → rules → board roulette ===== */
 let skipReq=false;const swait=ms=>new Promise(r=>{const t0=performance.now();const iv=setInterval(()=>{if(skipReq||performance.now()-t0>=ms/FAST){clearInterval(iv);r()}},15)});
@@ -4096,6 +4108,9 @@ function clearBangs(){bangs.forEach(sp=>scene.remove(sp));bangs=[]}
 const midP=()=>P[0].g.position.clone().add(P[1].g.position).multiplyScalar(.5);
 /* ---- cutscene screen fx ---- */
 function scrV(v){const p=v.clone().project(camera);return {x:(p.x*.5+.5)*100,y:(-p.y*.5+.5)*100}}
+/* three.js draws transparent double-sided materials in two passes and flags needsUpdate on each one, every frame;
+   one pass looks the same for our flat signs/flags and stops that per-frame churn */
+setInterval(()=>{scene.traverse(o=>{if(!o.material)return;if(Array.isArray(o.material))o.material.forEach(m=>{if(m.transparent&&m.side===THREE.DoubleSide)m.forceSinglePass=true});else if(o.material.transparent&&o.material.side===THREE.DoubleSide)o.material.forceSinglePass=true})},1500);
 function fxAdd(cls,html,st=''){const e=document.createElement('div');e.className=cls;e.innerHTML=html;if(st)e.style.cssText=st;fxLayer().appendChild(e);return e}
 /* a tied minigame: toss a coin with each player's face on one side; resolves to the winner (0 or 1) */
 async function tieFlip(alive=()=>true){const w=Math.random()<.5?0:1;if(!alive())return w;
@@ -4379,8 +4394,11 @@ async function endGame(w,sudden=false){phase='end';winner=w;keyHandler=null;evSt
  drawUI(`<div class="abs" style="left:3cqw;top:22cqh"><div class="big" style="font-size:6.4cqw;color:#FFD23F">PLAYER ${w+1}<br>WINS!</div></div>`+
   sheet({cat:'Final Results',title:`${players[0].stars} ★ – ${players[1].stars} ★`,sub:sudden?'Decided by Sudden Death!':`Player ${w+1} has the most Stars`,accent:w?'blue':'red',w:40,pos:'right:2.5cqw;top:53%;transform:translateY(-50%)',
   body:rows([[I('pad'),'Minigames',vs2('games')],[I('party'),'Events',vs2('events')],[x2ic,'x2 Cards',vs2('cards')],[B.ic,B.name,bw==null?'Tie — nobody':`Player ${bw+1} +1 ★`]]),
-  foot:'<span class="btn gold" id="again">Play Again (Space)</span>'}));
- document.getElementById('again').onclick=goHome}
+  foot:'<span class="btn gold" id="again" style="opacity:.45;filter:grayscale(1)">Play Again (Space)</span>'}));
+ /* keys mashed from the last game must not skip the winner screen: Play Again wakes up after a few seconds */
+ const ag=document.getElementById('again');ag.dataset.wait='1';ag.onclick=()=>{if(endReady())goHome()};
+ setTimeout(()=>{if(phase!='end')return;const a=document.getElementById('again');if(!a)return;delete a.dataset.wait;a.style.transition='opacity .3s, filter .3s';a.style.opacity='';a.style.filter='';beep(660,.06,.05,'triangle')},3500)}
+function endReady(){const a=document.getElementById('again');return !!a&&!a.dataset.wait}
 /* Home can land in the middle of a minigame that is waiting for a key that will never come: its own clean-up (finally) then
    never runs, and its room, sky colour, letterbox and dialog stayed on top of the next game. Home resets all of it itself. */
 const FOV0=camera.fov;
@@ -4399,7 +4417,7 @@ document.addEventListener('keydown',e=>{if(e.repeat)return;
  if(phase=='title'&&e.code=='KeyC'){openAllScenes();return}
  if(rbCtl){if(e.code=='Space'||e.code=='ArrowRight'||e.code=='Enter'){e.preventDefault();rbCtl.next();return}if(e.code=='ArrowLeft'){rbCtl.prev();return}if(e.code=='Escape'){rbCtl.close();return}}
  if(keyHandler){keyHandler(e.code);if(['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'].includes(e.code))e.preventDefault()}
- if(e.code=='Space'){e.preventDefault();if(phase=='title')startGame();else if(phase=='idle')startRoll();else if(phase=='levelpick'||phase=='roll')skipReq=true;else if(phase=='end'&&document.getElementById('again'))goHome()}});
+ if(e.code=='Space'){e.preventDefault();if(phase=='title')startGame();else if(phase=='idle')startRoll();else if(phase=='levelpick'||phase=='roll')skipReq=true;else if(phase=='end'&&endReady())goHome()}});
 document.getElementById('home').onclick=goHome;
 const muteSync=()=>{document.getElementById('mute').textContent='Sound: '+(muted?'Off':'On');const m=document.getElementById('pmSnd');if(m)m.textContent='SOUND: '+(muted?'OFF':'ON')};
 document.getElementById('mute').onclick=()=>{muted=!muted;muteSync()};
@@ -4409,12 +4427,15 @@ const fsToggle=()=>{if(document.fullscreenElement){try{navigator.keyboard&&navig
  else document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['Escape'])).catch(()=>{})};
 document.addEventListener('fullscreenchange',()=>{document.documentElement.classList.toggle('fs',!!document.fullscreenElement);if(!document.fullscreenElement)try{navigator.keyboard&&navigator.keyboard.unlock()}catch(e){}});
 /* ===== pause menu: P or Esc any time after the title, keyboard only (up/down choose, Space/Enter select); the world freezes (step() gets dt 0) and no key reaches the game ===== */
-let paused=false,pmLeave=false,pmSel=0;
+let paused=false,pmLeave=false,pmSel=0,pmAnims=[];
 const pmItems=()=>pmLeave?[['home','YES, GO HOME'],['back','NO, KEEP PLAYING']]:[['resume','RESUME'],['snd','SOUND: '+(muted?'OFF':'ON')],['leave','HOME']];
 function pmDraw(){const m=document.getElementById('pm');m.classList.toggle('on',paused);if(!paused)return;const it=pmItems();pmSel=clamp(pmSel,0,it.length-1);
  m.querySelector('.pmCard').innerHTML=(pmLeave?`<div class="pmT">LEAVE MATCH?</div><div class="pmS">Stars and progress will be lost.</div>`:`<div class="pmT">PAUSED</div>`)
   +it.map(([a,t],i)=>`<div class="pmB${a=='leave'||a=='home'?' red':''}${i==pmSel?' sel':''}">${t}</div>`).join('')+`<div class="pmK">↑ ↓ choose · Space select · P resume</div>`}
-function pmSet(on){if(on&&(phase=='title'||agOpen))return;paused=on;pmLeave=false;pmSel=0;pmDraw()}
+function pmSet(on){if(on&&(phase=='title'||agOpen))return;paused=on;pmLeave=false;pmSel=0;
+ /* freeze game time + every CSS/Web animation (timer bars, typewriter bars, coin flip); the menu's own keep running */
+ gameClockPause(on);try{if(on){pmAnims=document.getAnimations().filter(an=>{const el=an.effect&&an.effect.target;return an.playState=='running'&&!(el&&el.closest&&el.closest('#pm'))});pmAnims.forEach(an=>an.pause())}else{pmAnims.forEach(an=>{if(an.playState=='paused')an.play()});pmAnims=[]}}catch(e){}
+ pmDraw()}
 function pmDo(){const a=pmItems()[pmSel][0];beep(880,.05,.04,'triangle');
  if(a=='resume')pmSet(false);else if(a=='snd'){muted=!muted;muteSync();pmDraw()}else if(a=='leave'){pmLeave=true;pmSel=1;pmDraw()}else if(a=='back'){pmLeave=false;pmSel=2;pmDraw()}else if(a=='home'){pmSet(false);goHome()}}
 /* capture phase on window: runs before every other key listener in the game (board, scenes, minigames, the games book) */
@@ -4434,7 +4455,7 @@ let navI=0,navScr='';
 function navEls(){if(paused||rbCtl)return null;
  if(agOpen)return bookBusy?null:[...agOpen.querySelectorAll('[data-ag],[data-sc]')];
  if(phase=='title')return ['go','allg'].map(i=>document.getElementById(i)).filter(Boolean);
- if(phase=='end'){const a=document.getElementById('again');return a?[a]:null}
+ if(phase=='end'){const a=document.getElementById('again');return a&&endReady()?[a]:null}
  const g=ui.querySelector('#go');return g?[g,document.getElementById('help')].filter(Boolean):null}
 function navPaint(){const els=navEls()||[],scr=agOpen?'book'+bookPg:phase+(els.length?'':'-');if(scr!==navScr){navScr=scr;navI=0}
  if(navI>=els.length)navI=0;ui.querySelectorAll('.kf,.kfo').forEach(e=>{if(!els.includes(e))e.classList.remove('kf','kfo')});els.forEach((e,i)=>{e.classList.toggle('kf',i==navI);e.classList.toggle('kfo',i!=navI)})}
