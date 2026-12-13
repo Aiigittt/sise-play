@@ -7047,7 +7047,7 @@ function dvCardHTML(i,G){const p=G.pl[i],[kT,kF,kR]=DV_KL[i],C=G.C;let sc='',un=
   if(p.v&&p.v.state!='ring')sc+=`<div class="dvTs">${DV_MV.map((m,j)=>{const st=p.res&&p.res[j]?p.res[j]:p.busy&&p.v.mv==j?'go':'';return `<span class="${st}">${st=='bad'?'⚡':st=='ok'?'✓':m.e}</span>`}).join('')}</div>`;
   if(G.mode=='play'&&p.v&&p.v.state=='live'&&!G.over)sc+=`<i class="dvTmr" id="dvTm${i}" style="width:100%"></i>`;
   if(p.canReady)sc+=`<div class="dvBar one"><span class="bR"><i>${kR} · I'M READY!</i></span></div>`;
-  else{const live=p.v&&p.v.state=='live'&&!p.done&&!p.out&&!G.over,hk=G.mode=='play'?dvHint(p):p.hl,h=x=>live&&hk==x?(G.mode=='play'?fsHintCls(i,6,12):' hl'):'';
+  else{const live=p.v&&p.v.state=='live'&&!p.done&&!p.out&&!G.over,hk=G.mode=='play'?dvHint(p):p.hl,h=x=>live&&hk==x&&G.mode!='play'?' hl':'';
    const lt=!live||p.busy||p.n>=3,lf=!live||p.n<1,lr=!live||p.n<3,B=(c,k,ic,lb,off,lk)=>`<span class="b${c.toUpperCase()}${off?' off':''}${lk?' dvLk':''}${h(c.toUpperCase())}"><i><b>${k}</b>${ic}</i>${lb}</span>`;
    sc+=`<div class="dvBar">${B('t',kT,'🔍','TEST',lt,0)}${B('f',kF,'🎭','FAKE!',lf,live&&p.n<1)}${B('r',kR,'✅','REAL',lr,live&&p.n<3)}</div>`}
   if(p.msg)un+=`<div class="fsMsg ${p.msg.k}"><b>${p.msg.h}</b>${p.msg.t||''}</div>`;
@@ -7074,14 +7074,15 @@ function dvCall(G,alive){const A=DVR,C=G.C,W=DV_WHO[C.w],im=dvImg(W.im());G.over
   const endCall=()=>{if(G.over)return;G.over=true;G.pl.forEach(p=>{p.busy=false});[0,1].forEach(i=>dvCard(i,G));T_(finish,G.mode=='play'?700:1200)};
   const act=(i,a)=>{const p=G.pl[i],c=P[i];if(done||G.over||p.v.state!='live'||p.done||p.out)return;
    if(p.canReady)return;
-   if(a=='T'){if(p.busy)return;if(p.n>=3){p.msg={k:'tip',h:'All 3 tests done!',t:p.saw?'It glitched: FAKE!':'No glitch: REAL!'};dvCard(i,G);return}
+   if(a=='T'){if(p.busy)return;if(p.n>=3){p.msg=G.mode=='play'?{k:'tip',h:'All 3 tests done!',t:'Your call: FAKE or REAL?'}:{k:'tip',h:'All 3 tests done!',t:p.saw?'It glitched: FAKE!':'No glitch: REAL!'};dvCard(i,G);return}
     if(G.mode=='play'&&dvHint(p)=='T')fsGood[i]++;
     const mv=p.n;p.busy=true;p.msg=null;p.v.mv=mv;p.v.m0=performance.now();beep(660+mv*120,.05,.04,'triangle');dvCard(i,G);
     const bad=C.fake&&C.tell==mv;if(bad)T_(()=>dvGlitchFx(),DV_MD*450);
     T_(()=>{p.busy=false;p.n++;p.res[mv]=bad?'bad':'ok';p.v.mv=-1;if(bad){p.saw=true;p.v.scar=1;shake(.03)}dvCard(i,G)},DV_MD*1000);return}
    if(p.busy)return;
-   if(a=='F'&&p.n<1){p.msg={k:'tip',h:'🔒 Test first!',t:`Press ${DV_KL[i][0]} to TEST.`};beep(220,.12,.04,'triangle');dvCard(i,G);return}
-   if(a=='R'&&p.n<3){p.msg={k:'tip',h:'🔒 Do all 3 tests!',t:`${3-p.n} more: press ${DV_KL[i][0]}.`};beep(220,.12,.04,'triangle');dvCard(i,G);return}
+   /* real play: no locks, the players decide when they have seen enough (and can get it wrong); practice still guides */
+   if(G.mode=='practice'&&a=='F'&&p.n<1){p.msg={k:'tip',h:'🔒 Test first!',t:`Press ${DV_KL[i][0]} to TEST.`};beep(220,.12,.04,'triangle');dvCard(i,G);return}
+   if(G.mode=='practice'&&a=='R'&&p.n<3){p.msg={k:'tip',h:'🔒 Do all 3 tests!',t:`${3-p.n} more: press ${DV_KL[i][0]}.`};beep(220,.12,.04,'triangle');dvCard(i,G);return}
    const right=(a=='F')==!!C.fake;
    if(G.mode=='practice'){if(!right){p.msg=a=='F'?{k:'no',h:'Not so fast!',t:'Nothing glitched yet. Keep testing!'}:{k:'no',h:'Look again!',t:'It glitched! That\'s a FAKE.'};beep(220,.15,.04,'triangle');shake(.03);dvCard(i,G);return}
     p.done=true;p.msg=C.fake?{k:'ok',h:'FAKE! You caught it ✓',t:''}:{k:'ok',h:'REAL! ✓',t:'No glitch in all 3 tests.'};setState(c,'happy');ding();
