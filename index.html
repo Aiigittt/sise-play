@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="fs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -552,10 +552,7 @@ html.fs #stage{border-radius:0}
 </head>
 <body>
 <div class="wrap">
-<h1>SISE — Siberian vs Security · Main Game Mockup</h1>
-<p class="hint">Click the on-screen buttons or use the keyboard (P1: A S D F · P2: J K L) · <b>Space</b> = confirm / next / skip</p>
 <div id="stage"><div id="fade"></div><div class="lb t"></div><div class="lb b"></div><div id="ui"></div><div id="pm"><div class="pmCard"></div></div></div>
-<div class="ctl"><span style="flex:1"></span><button id="mute">Sound: On</button><button id="home">Home</button></div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -4418,14 +4415,12 @@ document.addEventListener('keydown',e=>{if(e.repeat)return;
  if(rbCtl){if(e.code=='Space'||e.code=='ArrowRight'||e.code=='Enter'){e.preventDefault();rbCtl.next();return}if(e.code=='ArrowLeft'){rbCtl.prev();return}if(e.code=='Escape'){rbCtl.close();return}}
  if(keyHandler){keyHandler(e.code);if(['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'].includes(e.code))e.preventDefault()}
  if(e.code=='Space'){e.preventDefault();if(phase=='title')startGame();else if(phase=='idle')startRoll();else if(phase=='levelpick'||phase=='roll')skipReq=true;else if(phase=='end'&&endReady())goHome()}});
-document.getElementById('home').onclick=goHome;
-const muteSync=()=>{document.getElementById('mute').textContent='Sound: '+(muted?'Off':'On');const m=document.getElementById('pmSnd');if(m)m.textContent='SOUND: '+(muted?'OFF':'ON')};
-document.getElementById('mute').onclick=()=>{muted=!muted;muteSync()};
+const muteSync=()=>{const m=document.getElementById('pmSnd');if(m)m.textContent='SOUND: '+(muted?'OFF':'ON')};
 /* full screen: hidden key Numpad 1 (not shown anywhere in the game, so nobody needs the mouse); the whole page goes full screen so the stage keeps 16:9 */
 /* Keyboard Lock (Chrome / Edge): while full screen, a quick Esc reaches the game (pause menu) instead of dropping out of full screen; holding Esc ~2 s still leaves it */
 const fsToggle=()=>{if(document.fullscreenElement){try{navigator.keyboard&&navigator.keyboard.unlock()}catch(e){}document.exitFullscreen().catch(()=>{})}
  else document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['Escape'])).catch(()=>{})};
-document.addEventListener('fullscreenchange',()=>{document.documentElement.classList.toggle('fs',!!document.fullscreenElement);if(!document.fullscreenElement)try{navigator.keyboard&&navigator.keyboard.unlock()}catch(e){}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{navigator.keyboard&&navigator.keyboard.unlock()}catch(e){}});
 /* ===== pause menu: P or Esc any time after the title, keyboard only (up/down choose, Space/Enter select); the world freezes (step() gets dt 0) and no key reaches the game ===== */
 let paused=false,pmLeave=false,pmSel=0,pmAnims=[];
 const pmItems=()=>pmLeave?[['home','YES, GO HOME'],['back','NO, KEEP PLAYING']]:[['resume','RESUME'],['snd','SOUND: '+(muted?'OFF':'ON')],['leave','HOME']];
@@ -4559,7 +4554,7 @@ function step(draw){let dt=Math.min(clock.getDelta(),draw?.05:.5);if(paused){tPa
  rope.visible=knot.visible=!!(evState&&evState.type=='mash');if(rope.visible){let a,b;if(typeof evLocal!='undefined'&&evLocal){/* in a scene: tug where they stand, a small sway along their own line (never teleported to the arena) */const B0=evLocal.b,ax=B0[1].clone().sub(B0[0]).setY(0).normalize(),o=evState.off*.25;P.forEach((c,i)=>{c.g.position.x=B0[i].x+ax.x*o;c.g.position.z=B0[i].z+ax.z*o});a=P[0].g.position.clone().addScaledVector(ax,.3).add(V(0,.55,0));b=P[1].g.position.clone().addScaledVector(ax,-.3).add(V(0,.55,0))}else{const A=level.arena.pos,o=evState.off*.6;P[0].g.position.set(A.x-1.25+o,A.y,A.z+.25);P[1].g.position.set(A.x+1.25+o,A.y,A.z+.25);a=P[0].g.position.clone().add(V(.3,.55,0));b=P[1].g.position.clone().add(V(-.3,.55,0))}const d=b.clone().sub(a);rope.position.copy(a).lerp(b,.5);rope.scale.y=d.length();rope.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());knot.position.copy(rope.position)}
  if(evState&&evState.type=='timing'){for(let i=0;i<2;i++)if(evState.stop[i]==null){evState.pos[i]=50+48*Math.sin(t*evState.sp[i]*2.2*Math.min(FAST,3)+evState.ph[i]);const n=document.getElementById('nd'+i);if(n)n.style.left=evState.pos[i]+'%'}}
  P.forEach(c=>{c.seated=c.onBike&&pieceMode=='route';c.bike.visible=c.seated;animHusky(c,t,dt);c.root.rotation.x+=c.spin||0;if(c.pivH){const th=c.root.rotation.x;c.root.position.y+=c.pivH*(1-Math.cos(th));c.root.position.z-=c.pivH*Math.sin(th)}if(c.faceMode=='cam')c.g.rotation.y=Math.atan2(camera.position.x-c.g.position.x,camera.position.z-c.g.position.z);else if(c.faceMode=='half'&&c.faceT){const p=c.g.position,u=V(camera.position.x-p.x,0,camera.position.z-p.z).normalize(),w=V(c.faceT.x-p.x,0,c.faceT.z-p.z).normalize().multiplyScalar(.75).add(u);c.g.rotation.y=Math.atan2(w.x,w.z)}});
- if(window.__audit)auditStep();cardSpr.forEach((s,i)=>{s.visible=players[i].dbl&&!['title','howto','levelpick'].includes(phase)&&!handSprites.length;s.position.y=3.4+Math.sin(t*3+i)*.1;s.material.rotation=Math.sin(t*2+i)*.12});
+ if(window.__audit)auditStep();cardSpr.forEach((s,i)=>{s.visible=players[i].dbl&&!['title','howto','levelpick','mini','play','result'].includes(phase)&&pieceMode!='venue'&&!handSprites.length; /* x2 card: board only, never inside a minigame */s.position.y=3.4+Math.sin(t*3+i)*.1;s.material.rotation=Math.sin(t*2+i)*.12});
  handSprites.forEach((s,i)=>s.position.copy(P[i].g.position).add(V(0,2.3+Math.sin(t*4)*.05,0)));
  spaces.forEach((s,i)=>{if(s.removed)return;s.lift+=((s.hot?.4:0)-s.lift)*.35;s.pad.position.y=s.lift;
   if(s.picked){const sc=s.pin.scale.x+(1-s.pin.scale.x)*.18;s.pin.scale.setScalar(sc);const playing=order[round]===s&&ACTIVE.includes(phase);s.pin.position.y=(playing?2.6:1.9)+Math.sin(t*2.4+i)*.12;s.pin.rotation.y=t*1.2;s.pin.visible=!(playing&&['play','result'].includes(phase))&&s.g.position.distanceTo(camera.position)>7.5}});
